@@ -1,7 +1,7 @@
 ## api-doc2md – Document → Markdown API
 ![api-doc2md logo](favicon.ico)
 
-Minimal FastAPI service that accepts a document upload, hands it off to Celery workers, and returns Markdown once conversion finishes. The API talks to three converters (docling-modal, docling-local, Mistral) and enforces per-model rate limits so Modal, GPUs, or SaaS APIs do not get overloaded.
+**An example project I have done at work:** Minimal FastAPI service that accepts a document upload, hands it off to Celery workers, and returns Markdown once conversion finishes. The API talks to three converters (docling-modal, docling-local, Mistral) and enforces per-model rate limits so Modal, GPUs, or SaaS APIs do not get overloaded.
 
 ---
 
