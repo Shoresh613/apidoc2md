@@ -1,0 +1,54 @@
+services:
+  celery_worker_local:
+    build:
+      context: .
+      args:
+        INSTALL_MODE: worker
+        PYTHON_BASE: ${PYTORCH_BASE:-rocm/pytorch:rocm7.1_ubuntu24.04_py3.12_pytorch_release_2.8.0}
+    container_name: celery_worker_local
+    environment:
+      # Hard-coded to the API host (example placeholder). Update to your broker.
+      - CELERY_BROKER_URL=${CELERY_BROKER_URL:-redis://api-node.example.internal:6379/0}
+      - CELERY_RESULT_BACKEND=${CELERY_RESULT_BACKEND:-redis://api-node.example.internal:6379/1}
+      - SHARED_STORAGE_PATH=/shared
+      - APIDOC2MD_STATS_DIR=/shared/stats_apidoc2md
+      - NODE_NAME=${NODE_NAME} # Should be set in the .env file for the worker
+      - TORCH_ROCM_AOTRITON_ENABLE_EXPERIMENTAL=0
+      - MIOPEN_USER_DB_PATH=/cache/miopen
+      - PYTORCH_KERNEL_CACHE_PATH=/cache/torch
+      # - HSA_ENABLE_SDMA=0
+      # - HSA_FORCE_FINE_GRAIN_PCIE=1
+      # - HSA_NO_SCRATCH_RECLAIM=1
+      # - HIP_VISIBLE_DEVICES=0
+    command: >
+      sh -c "celery -A src.worker.celery_app.celery_app worker
+      --loglevel=info
+      --concurrency=4
+      --prefetch-multiplier=1
+      --soft-time-limit=900
+      --time-limit=920
+      --max-tasks-per-child=20
+      --queues=docling-local
+      -n local@%h"
+    volumes:
+      # The worker must have access to the same shared storage path as the main machine.
+      # Mount an NFS/host path that is shared between hosts to /shared.
+      - ${SHARED_HOST_PATH:-/mnt/apidoc2md}:/shared:rw
+      - /opt/rocm:/opt/rocm:ro
+      - ./cache:/cache:rw
+    devices:
+      - /dev/kfd:/dev/kfd
+      - /dev/dri:/dev/dri
+    group_add:
+      - video
+    network_mode: "host"
+    ipc: private
+    shm_size: 16G
+    cap_add:
+      - SYS_PTRACE
+    security_opt:
+      - seccomp=unconfined
+    restart: unless-stopped
+
+# Note: the worker compose does NOT start Redis. Ensure your API/broker host is reachable
+# from the worker hosts or edit the broker URLs above.

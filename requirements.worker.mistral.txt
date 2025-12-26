@@ -1,0 +1,6 @@
+fastapi
+celery
+redis
+requests
+python-dotenv
+mistralai

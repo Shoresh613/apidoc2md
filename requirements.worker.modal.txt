@@ -1,0 +1,10 @@
+fastapi
+celery
+redis
+requests
+python-dotenv
+docling
+docling[tesserocr]
+pymupdf
+mistralai
+modal

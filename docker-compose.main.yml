@@ -1,0 +1,87 @@
+services:
+  redis:
+    image: redis:7
+    container_name: redis
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      args:
+        PYTHON_BASE: python:3.12-slim
+    container_name: api
+    depends_on:
+      - redis
+    ports:
+      - "8000:8000"
+    environment:
+      - NODE_NAME=api
+      # Celery broker/backend pointed to local redis service
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/1
+      # shared storage mount path inside containers
+      - SHARED_STORAGE_PATH=/shared
+      - APIDOC2MD_STATS_DIR=/shared/stats_apidoc2md
+    volumes:
+      # Bind a host path to /shared so worker machines can mount the same path (via NFS)
+      - ${SHARED_HOST_PATH:-/mnt/apidoc2md}:/shared
+    restart: unless-stopped
+
+  celery_worker_modal:
+    build:
+      context: .
+      args:
+        INSTALL_MODE: worker_modal
+        PYTHON_BASE: python:3.12-slim
+    container_name: celery_worker_modal
+    depends_on:
+      - redis
+    environment:
+      - NODE_NAME=celery_worker_modal
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/1
+      - SHARED_STORAGE_PATH=/shared
+      - APIDOC2MD_STATS_DIR=/shared/stats_apidoc2md
+      - MODAL=${MODAL}
+    command: >
+      sh -c "celery -A src.worker.celery_app.celery_app worker
+      --loglevel=info
+      --concurrency=20
+      --queues=docling-modal
+      -n modal@%h"
+    volumes:
+      - ${SHARED_HOST_PATH:-/mnt/apidoc2md}:/shared:rw
+    restart: unless-stopped
+
+  celery_worker_mistral:
+    build:
+      context: .
+      args:
+        INSTALL_MODE: worker_mistral
+        PYTHON_BASE: python:3.12-slim
+    container_name: celery_worker_mistral
+    depends_on:
+      - redis
+    environment:
+      - NODE_NAME=celery_worker_mistral
+      - CELERY_BROKER_URL=redis://redis:6379/0
+      - CELERY_RESULT_BACKEND=redis://redis:6379/1
+      - SHARED_STORAGE_PATH=/shared
+      - APIDOC2MD_STATS_DIR=/shared/stats_apidoc2md
+      - MISTRAL=${MISTRAL}
+    command: >
+      sh -c "celery -A src.worker.celery_app.celery_app worker
+      --loglevel=info
+      --concurrency=9
+      --queues=mistral
+      -n mistral@%h"
+    volumes:
+      - ${SHARED_HOST_PATH:-/mnt/apidoc2md}:/shared:rw
+    restart: unless-stopped
+
+volumes:
+  redis_data:

@@ -1,0 +1,65 @@
+[project]
+name = "api-doc2md"
+version = "2025.12.19"
+description = "Document to Markdown Conversion API with multiple backend models"
+readme = "README.md"
+requires-python = ">=3.12"
+authors = [
+    { name = "Mikael"}
+]
+license = { text = "MIT" }
+keywords = ["pdf", "markdown", "conversion", "api", "docling", "mistral", "ocr"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3.12",
+]
+
+dependencies = [
+    "modal",
+    "fastapi",
+    "python-dotenv",
+    "uvicorn",
+    "mistralai",
+    "docling",
+    "requests",
+    "pydantic",
+    "python-multipart",
+    "pymupdf",
+    "onnxruntime",
+    "easyocr",
+    "rapidocr",
+    "celery",
+    "redis"
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest",
+    "pytest-cov",
+    "black",
+    "flake8",
+    "mypy",
+]
+
+[project.urls]
+Homepage = "https://github.com/shoresh613/api-doc2md"
+Repository = "https://github.com/shoresh613/api-doc2md"
+Issues = "https://github.com/shoresh613/issues"
+
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["."]
+
+[tool.black]
+line-length = 88
+target-version = ['py38', 'py39', 'py310', 'py311', 'py312']
+include = '\.pyi?$'
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = "test_*.py"
+addopts = "-v --cov=. --cov-report=term-missing"

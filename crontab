@@ -1,0 +1,9 @@
+SHELL=/bin/bash
+MAILTO=""
+CRON_TZ=Europe/Stockholm
+PATH=/opt/venv/bin:/usr/local/bin:/usr/bin:/bin
+PYTHONPATH=/app
+PYTHONUNBUFFERED=1
+
+# Healthcheck ping every 10 minutes; healthcheck_ping.py reads .env via python-dotenv.
+*/5 * * * * echo "$(date): Starting healthcheck" && cd /app && python3 healthcheck_ping.py >> /var/log/cron.log 2>&1 && echo "$(date): Healthcheck completed" >> /var/log/cron.log 2>&1
